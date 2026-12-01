@@ -1,4 +1,8 @@
+import csv
+import json
 from pathlib import Path
+
+import typst
 
 import matplotlib
 matplotlib.use("Agg")
@@ -66,75 +70,85 @@ def slope(model, x):
     return (model.predict(x + delta) - model.predict(x - delta)) / .1
 
 
-def triple(values):
-    return " / ".join(f"{v:.3f}" for v in values)
+
+def rounded(value, digits=2):
+    return f"{value:.{digits}f}".replace(".", ",").replace("-", "−")
 
 
-lines = ["""# Прогноз мощности парогазовой установки
+results = ROOT / "results"
+results.mkdir(exist_ok=True)
+parts = {"train": train, "test": test, "hot": hot}
+all_scores = {}
+with (results / "metrics.csv").open("w", newline="", encoding="utf-8") as stream:
+    writer = csv.writer(stream)
+    writer.writerow(["model", "split", "mae_mw", "rmse_mw", "r2"])
+    for name, model in models.items():
+        values = {label: metrics(y[idx], model.predict(X[idx])) for label, idx in parts.items()}
+        values["cv"] = scores[name]
+        all_scores[name] = values
+        for label, row in values.items():
+            writer.writerow([name, label, *row])
 
-Задание 1 · вариант 6 · st117162
+families = ["Среднее", "МНК", "Физическая", "Полином"]
+for family in ["Ridge", "Lasso", "ElasticNet"]:
+    candidates = [name for name in models if name.startswith(family + " ")]
+    families.append(min(candidates, key=lambda name: scores[name][1]))
 
-## Данные и гипотезы
-
-UCI Combined Cycle Power Plant содержит часовые средние измерения установки при полной нагрузке за 2006–2011 годы. Цель PE — чистая электрическая мощность (МВт). На входе AT — температура воздуха (°C), V — вакуум на выходе паровой турбины (см рт. ст.), AP — атмосферное давление (мбар), RH — относительная влажность (%). Пять листов исходной книги содержат перестановки одной выборки. В CSV включён только первый лист.
-
-1. При прочих равных частная производная мощности по температуре отрицательна: при нагреве снижается плотность входного воздуха газовой турбины.
-2. Температурная чувствительность зависит от режима паровой турбины. Проверка — устойчивость знака коэффициента AT×V в модели с взаимодействием. Наблюдательные данные позволяют оценить связь, но для причинного вывода нужен контролируемый эксперимент.
-
-## Методика""",
-f"Из {len(raw)} строк удалены {len(raw)-len(data)} точных повторов. Верхний дециль AT (от {cut:.2f} °C, {len(hot)} строк) целиком оставлен для проверки переноса. Остальные наблюдения случайно разделены на обучение ({len(train)}) и интерполяционный тест ({len(test)}). Выбор модели и α — по минимуму RMSE пятиблочных вневыборочных прогнозов на обучении, seed {SEED}. Это оценка подбора, независимую оценку даёт тест.",
-"""МНК использует четыре исходных признака. Физическая модель добавляет квадрат температуры и произведение температуры на вакуум, чтобы допустить кривизну и изменение наклона при смене режима. Полный полином включает все квадраты и парные произведения. Перед перемножением вычитаются фиксированные опорные значения (20 °C, 55 см рт. ст., 1010 мбар, 70%). Стандартизация регуляризованных моделей выполняется внутри каждого обучающего блока. Для ElasticNet доля L1 равна 0,5.
-
-## Качество моделей
-
-В каждой ячейке приведены MAE (МВт), RMSE (МВт) и R². Меньшие значения первых двух и большее значение R² соответствуют лучшему прогнозу.
-
-| Модель | Обучение | CV | Тест | Жаркий режим |
-|---|---|---|---|"""]
-for name, model in models.items():
-    values = [metrics(y[train], model.predict(X[train])), scores[name],
-              metrics(y[test], model.predict(X[test])), metrics(y[hot], model.predict(X[hot]))]
-    lines.append("| " + " | ".join([name] + [triple(v) for v in values]) + " |")
-lines.append(f"""\nПо CV выбрана модель **{winner}**. RMSE на обучении и CV равны {root_mean_squared_error(y[train], best.predict(X[train])):.2f} и {scores[winner][1]:.2f} МВт. Разрыв мал по сравнению с ошибкой модели среднего ({scores['Среднее'][1]:.2f} МВт на CV), для которой характерно недообучение. При переносе RMSE меняется с {root_mean_squared_error(y[test], p):.2f} до {root_mean_squared_error(y[hot], best.predict(X[hot])):.2f} МВт. Узкий диапазон мощности в жарком режиме меняет знаменатель R², поэтому сравнение опирается на ошибку в МВт.
-
-![Диагностика модели](diagnostics.png)
-
-## Остатки и физическая интерпретация
-
-Остаток равен измерению минус прогноз. В интерполяционном тесте средний остаток {np.mean(residual):+.2f} МВт. Корреляция остатка с прогнозом {np.corrcoef(p,residual)[0,1]:+.3f}, с AT {np.corrcoef(X[test,0],residual)[0,1]:+.3f}. На графиках оранжевая линия показывает средний остаток в десяти равнонаполненных группах и позволяет увидеть локальное смещение, которое пропускает корреляция.""")
-for label, idx in [("Интерполяция", test), ("Жаркий режим", hot)]:
-    s = slope(best, X[idx])
-    lines.append(f"\n{label}. При фиксированных V, AP, RH медианная производная по AT равна {np.median(s):+.2f} МВт/°C, диапазон от {s.min():+.2f} до {s.max():+.2f}. Положительный наклон у {sum(s>0)} из {len(s)} наблюдений. Такие точки противоречат первой гипотезе и требуют осторожности при физической интерпретации.")
 rng = np.random.default_rng(SEED)
 coefs = []
 for _ in range(150):
     idx = rng.choice(train, len(train))
     fit = clone(models["Физическая"]).fit(X[idx], y[idx])
     coefs.append(fit[-1].coef_)
-lines.append("\n## Устойчивость коэффициентов\n\n150 бутстрэп-выборок обучения. В таблице — медиана, интервал между 2,5-м и 97,5-м процентилями и доля положительных оценок. Коэффициент AT задаёт наклон при AT = 20 °C и V = 55 см рт. ст.\n\n| Член | Медиана | Интервал | Доля > 0 |\n|---|---:|---|---:|")
-for i, label in [(0,"AT, МВт/°C"), (4,"AT², МВт/°C²"), (5,"AT×V, МВт/(°C·см рт. ст.)")]:
-    vals = np.array(coefs)[:,i]
-    lo, mid, hi = np.quantile(vals, [.025,.5,.975])
-    lines.append(f"| {label} | {mid:+.4f} | [{lo:+.4f}, {hi:+.4f}] | {(vals>0).mean():.3f} |")
-q = np.quantile(np.array(coefs)[:,5],[.025,.975])
-verdict = "поддерживает" if q.prod()>0 else "не позволяет подтвердить"
-lines.append(f"\nБутстрэп {verdict} гипотезу о взаимодействии AT и V в данной спецификации. Корреляция AT и V на обучении {np.corrcoef(X[train,0],X[train,1])[0,1]:.2f}. Наклон простой регрессии только по AT равен {np.polyfit(X[train,0],y[train],1)[0]:+.2f} МВт/°C, а при контроле трёх остальных признаков в МНК он равен {models['МНК'].coef_[0]:+.2f}. Часть общей изменчивости распределяется между коррелированными признаками. Бутстрэп по строкам предполагает независимость наблюдений; временные метки в таблице отсутствуют.")
-lines.append("\n[Условие](https://ckpeiika.github.io/pages/ml-assignments.html#variant-6) · [Данные UCI, P. Tüfekci и H. Kaya, CC BY 4.0](https://doi.org/10.24432/C5002N) · [Исследование P. Tüfekci (2014)](https://doi.org/10.1016/j.ijepes.2014.02.027)")
-(ROOT / "REPORT.md").write_text("\n".join(lines)+"\n", encoding="utf-8")
-fig, axes = plt.subplots(2,2,figsize=(11,8),layout="constrained")
-a,b,c,d = axes.flat
-a.scatter(y[test],p,s=5,alpha=.25)
-a.plot([y[test].min(), y[test].max()],[y[test].min(), y[test].max()],color="black")
-a.set(xlabel="Измерение, МВт", ylabel="Прогноз, МВт")
-for ax, x, label in [(b,p,"Прогноз, МВт"),(c,X[test,0],"Температура, °C")]:
-    ax.scatter(x,residual,s=5,alpha=.2)
-    groups=np.array_split(np.argsort(x),10)
-    ax.axhline(0,color="black",lw=1)
-    ax.plot([x[g].mean() for g in groups],[residual[g].mean() for g in groups],"o-",color="darkorange")
-    ax.set(xlabel=label,ylabel="Остаток, МВт")
-for method in ["Ridge","Lasso","ElasticNet"]:
-    grid=[(float(n.split()[1]),v[1]) for n,v in scores.items() if n.startswith(method+" ")]
-    d.semilogx(*zip(*grid),"o-",label=method)
-d.set(xlabel="Коэффициент регуляризации α",ylabel="RMSE на CV, МВт")
-d.legend()
-fig.savefig(ROOT/"diagnostics.png",dpi=140)
+intervals = np.quantile(coefs, [.025, .5, .975], axis=0).T
+
+plt.rcParams.update({"font.size": 9, "axes.spines.top": False, "axes.spines.right": False,
+                     "axes.labelcolor": "#242424", "axes.edgecolor": "#777777",
+                     "svg.fonttype": "none"})
+blue, red = "#365d78", "#97462f"
+fig, ax = plt.subplots(figsize=(6.0, 2.45), layout="constrained")
+for method, marker in [("Ridge","o"), ("Lasso","s"), ("ElasticNet","^")]:
+    path = [(float(n.split()[1]), v[1]) for n,v in scores.items() if n.startswith(method+" ")]
+    ax.semilogx(*zip(*path), marker=marker, label=method, markersize=4)
+ax.set(xlabel="Коэффициент регуляризации α", ylabel="RMSE на проверке, МВт")
+ax.legend(frameon=False)
+fig.savefig(results / "regularization.svg")
+plt.close(fig)
+
+fig, axes = plt.subplots(1, 2, figsize=(6.35, 2.8), layout="constrained")
+for idx, color, label in [(test,blue,"Обычный тест"),(hot,red,"Жаркий режим")]:
+    pred = best.predict(X[idx])
+    axes[0].scatter(y[idx], pred, s=3, color=color, alpha=.42, linewidth=0, label=label)
+    axes[1].scatter(X[idx,0], y[idx]-pred, s=3, color=color, alpha=.30, linewidth=0)
+    groups = np.array_split(np.argsort(X[idx,0]), 8)
+    axes[1].plot([X[idx[g],0].mean() for g in groups],
+                 [(y[idx]-pred)[g].mean() for g in groups], color=color, marker="o", ms=3)
+bounds = [y.min(), y.max()]
+axes[0].plot(bounds,bounds,color="black",lw=.8)
+axes[0].set(xlabel="Измеренная мощность, МВт", ylabel="Прогноз, МВт")
+axes[0].legend(frameon=False,markerscale=2)
+axes[1].axhline(0,color="black",lw=.8)
+axes[1].set(xlabel="Температура, °C", ylabel="Измерение минус прогноз, МВт")
+fig.savefig(results / "diagnostics.svg")
+plt.close(fig)
+
+data_report = {
+    "winner": winner.replace(".", ","),
+    "cut": rounded(cut), "hot_bias": rounded((y[hot]-best.predict(X[hot])).mean()),
+    "bias": rounded(residual.mean()), "corr_p": rounded(np.corrcoef(p,residual)[0,1],3),
+    "corr_t": rounded(np.corrcoef(X[test,0],residual)[0,1],3),
+    "mae": rounded(all_scores[winner]["test"][0]), "hot_mae": rounded(all_scores[winner]["hot"][0]),
+    "hot_r2": rounded(all_scores[winner]["hot"][2],3),
+    "counts": [str(len(x)) for x in (raw, data, train, test, hot)],
+    "slopes": [[rounded(np.median(s)), rounded(s.min()), rounded(s.max()), str(sum(s>0))]
+               for s in [slope(best,X[test]), slope(best,X[hot])]],
+    "bootstrap": [[rounded(v,4) for v in intervals[i]] for i in [0,4,5]],
+    "rmse": [[name.replace(".", ",")] + [rounded(all_scores[name][k][1],3) for k in ["train","cv","test","hot"]]
+             for name in families],
+    "metrics": [[name.replace(".", ",")] + [" / ".join(rounded(v,3) for v in all_scores[name][k])
+                for k in ["train","cv","test","hot"]] for name in families],
+    "tv_corr": rounded(np.corrcoef(X[train,0],X[train,1])[0,1]),
+    "simple": rounded(np.polyfit(X[train,0],y[train],1)[0]), "adjusted": rounded(models["МНК"].coef_[0]),
+}
+(results / "report.json").write_text(json.dumps(data_report,ensure_ascii=False,indent=2),encoding="utf-8")
+typst.compile(str(ROOT / "report.typ"), output=str(ROOT / "report.pdf"), root=str(ROOT))

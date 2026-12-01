@@ -1,15 +1,19 @@
 # Машинное обучение · st117162
 
-[Задание 1. Мощность парогазовой установки — отчёт](assignment-01/REPORT.md)
+**Задание 1. Прогноз мощности парогазовой установки** · вариант 6
 
-## Как повторить расчёт
+[Открыть отчёт (PDF)](assignment-01/report.pdf) · [Результаты всех моделей (CSV)](assignment-01/results/metrics.csv)
 
-Из корня репозитория выполните в окружении Python 3.14:
+## Воспроизведение
 
-```shell
+Из корня репозитория в виртуальном окружении Python 3.14:
+
+```sh
 cd assignment-01
 python -m pip install -r requirements.txt
 python run.py
 ```
 
-Скрипт заново строит таблицы отчёта и рисунок. Данные включены в репозиторий. Файл data/ccpp.csv содержит первый лист Folds5x2_pp.xlsx из [архива UCI](https://archive.ics.uci.edu/static/public/294/combined+cycle+power+plant.zip), преобразованный в CSV без изменения значений. Авторы набора — Pınar Tüfekci и Heysem Kaya. [Лицензия CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Скрипт обучает модели, проверяет прогнозы, строит графики и собирает PDF из шаблона Typst. Коэффициенты регуляризации выбираются по обучающим данным. Верхние 10% наблюдений по температуре отложены для проверки переноса.
+
+Исходные данные — [UCI Combined Cycle Power Plant](https://doi.org/10.24432/C5002N), Pınar Tüfekci и Heysem Kaya, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Файл `data/ccpp.csv` содержит первый лист книги `Folds5x2_pp.xlsx` из официального архива UCI.
