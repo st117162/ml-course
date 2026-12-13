@@ -10,4 +10,4 @@
 | 5 | Оператор Пуассона для семейства нагрузок | [assignment-05](assignment-05/) | [PDF](assignment-05/report.pdf) |
 | 6 | Вычисление выражений по модулю 11 | [assignment-06](assignment-06/) | [PDF](assignment-06/report.pdf) |
 
-В каждой директории есть исходные данные, код и инструкция по запуску. Для заданий 2–6 нужны также общие файлы [reporting.py](reporting.py) и [layout.typ](layout.typ) в корне репозитория.
+В каждой директории есть исходные данные, код и инструкция по запуску. Для заданий 1–6 нужны Times New Roman и общие файлы [reporting.py](reporting.py) и [layout.typ](layout.typ) в корне репозитория.

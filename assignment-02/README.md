@@ -1,6 +1,6 @@
 # Задание 2. Идентификация нейтрино в эксперименте MiniBooNE
 
-[Вариант 11](https://ckpeiika.github.io/pages/ml-assignments.html#problem2-variant-11) · [Отчёт (PDF)](report.pdf) · [Сравнение моделей и матрицы ошибок, с. 10](report.pdf#page=10)
+[Вариант 11](https://ckpeiika.github.io/pages/ml-assignments.html#problem2-variant-11) · [Отчёт (PDF)](report.pdf) · [Сравнение моделей и матрицы ошибок, с. 12](report.pdf#page=12)
 
 Семь классификаторов отделяют события электронных нейтрино от фоновых событий мюонных нейтрино. Для SVM, леса и бустинга дополнительно сравниваются время обучения и чувствительность к размеру выборки.
 
@@ -13,6 +13,8 @@
 [data/mini.zip](data/mini.zip) — исходный архив UCI. В `MiniBooNE_PID.txt` сначала идут сигнальные события, затем фоновые. Численность классов читается из первой строки до перемешивания.
 
 ## Воспроизведение
+
+Для сборки PDF нужен шрифт Times New Roman.
 
 Проверено на Python 3.14.3, CPU. Версии NumPy, SciPy, scikit-learn, Matplotlib, cloudpickle и Typst закреплены в [requirements.txt](requirements.txt).
 

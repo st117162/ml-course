@@ -1,6 +1,6 @@
 # Задание 5. Оператор Пуассона для семейства нагрузок
 
-[Вариант 14](https://ckpeiika.github.io/pages/ml-assignments.html#problem5-variant-14) · [Отчёт](report.pdf) · [Сравнение моделей, с. 6](report.pdf#page=6)
+[Вариант 14](https://ckpeiika.github.io/pages/ml-assignments.html#problem5-variant-14) · [Отчёт](report.pdf) · [Сравнение моделей, с. 7](report.pdf#page=7)
 
 DeepONet восстанавливает решение по 32 измерениям нагрузки.
 Проверяется влияние веса физической невязки и числа обучающих функций
@@ -15,6 +15,8 @@ DeepONet восстанавливает решение по 32 измерени�
 Для контроля используется точное решение.
 
 ## Воспроизведение
+
+Для сборки PDF нужен шрифт Times New Roman.
 
 Python 3.14, CPU, один поток. Версии библиотек указаны в [requirements.txt](requirements.txt).
 Из корня проекта в PowerShell выполните

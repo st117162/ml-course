@@ -2,7 +2,7 @@ import csv
 import json
 from pathlib import Path
 
-import typst
+import sys
 from weighting import compare
 
 import matplotlib
@@ -153,4 +153,7 @@ data_report = {
 }
 data_report.update(compare(X, y, train, test, hot, models, metrics, slope, results))
 (results / "report.json").write_text(json.dumps(data_report,ensure_ascii=False,indent=2),encoding="utf-8")
-typst.compile(str(ROOT / "report.typ"), output=str(ROOT / "report.pdf"), root=str(ROOT))
+sys.path.insert(0, str(ROOT.parent))
+from reporting import compile_report
+
+compile_report(1, 6, "Прогноз мощности парогазовой установки", data_report)

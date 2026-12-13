@@ -1,6 +1,6 @@
 # Задание 4. Диагностика переключающего клапана гидростенда
 
-[Вариант 14](https://ckpeiika.github.io/pages/ml-assignments.html#problem4-variant-14) · [Отчёт (PDF)](report.pdf) · [Матрица ошибок и метрики, с. 8](report.pdf#page=8) · [Повторные запуски, с. 11](report.pdf#page=11)
+[Вариант 14](https://ckpeiika.github.io/pages/ml-assignments.html#problem4-variant-14) · [Отчёт (PDF)](report.pdf) · [Матрица ошибок и метрики, с. 9](report.pdf#page=9) · [Повторные запуски, с. 13](report.pdf#page=13)
 
 По статистикам давления, расхода и мощности за минутный цикл определяются четыре состояния клапана. Многослойный перцептрон сравнивается с логистической регрессией и градиентным бустингом.
 
@@ -13,6 +13,8 @@
 В [data/signals.zip](data/signals.zip) собраны исходные файлы каналов `PS1`, `PS2`, `FS1`, `FS2`, `EPS1`, разметка `profile.txt` и описание. Циклы делятся между выборками целиком.
 
 ## Воспроизведение
+
+Для сборки PDF нужен шрифт Times New Roman.
 
 Проверено на Python 3.14.3, CPU. Версии NumPy, SciPy, scikit-learn, Matplotlib, cloudpickle и Typst закреплены в [requirements.txt](requirements.txt).
 
