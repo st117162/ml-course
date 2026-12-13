@@ -2,3 +2,7 @@ __pycache__/
 .venv/
 assignment-01/results/*.svg
 assignment-01/results/report.json
+
+PROGRESS.md
+assignment-*/build/
+*.npz
