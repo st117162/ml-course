@@ -2,6 +2,7 @@
 
 | № | Задание | Директория | Отчёт |
 |---|---|---|---|
+| 0 | Период математического маятника | [assignment-00](assignment-00/) | [Аудит (Markdown)](assignment-00/README.md) |
 | 1 | Прогноз мощности парогазовой установки | [assignment-01](assignment-01/) | [PDF](assignment-01/report.pdf) |
 | 2 | Идентификация нейтрино в эксперименте MiniBooNE | [assignment-02](assignment-02/) | [PDF](assignment-02/report.pdf) |
 | 3 | Независимость дескрипторов сверхпроводников | [assignment-03](assignment-03/) | [PDF](assignment-03/report.pdf) |
