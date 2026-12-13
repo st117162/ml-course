@@ -6,5 +6,6 @@
 | 2 | Идентификация нейтрино в эксперименте MiniBooNE | [assignment-02](assignment-02/) | [PDF](assignment-02/report.pdf) |
 | 3 | Независимость дескрипторов сверхпроводников | [assignment-03](assignment-03/) | [PDF](assignment-03/report.pdf) |
 | 4 | Диагностика переключающего клапана гидростенда | [assignment-04](assignment-04/) | [PDF](assignment-04/report.pdf) |
+| 5 | Оператор Пуассона для семейства нагрузок | [assignment-05](assignment-05/) | [PDF](assignment-05/report.pdf) |
 
-В каждой директории есть исходные данные, код и инструкция по запуску. Для заданий 2–4 нужны также общие файлы [reporting.py](reporting.py) и [layout.typ](layout.typ) в корне репозитория.
+В каждой директории есть исходные данные, код и инструкция по запуску. Для заданий 2–5 нужны также общие файлы [reporting.py](reporting.py) и [layout.typ](layout.typ) в корне репозитория.
