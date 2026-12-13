@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 
 import typst
+from weighting import compare
 
 import matplotlib
 matplotlib.use("Agg")
@@ -150,5 +151,6 @@ data_report = {
     "tv_corr": rounded(np.corrcoef(X[train,0],X[train,1])[0,1]),
     "simple": rounded(np.polyfit(X[train,0],y[train],1)[0]), "adjusted": rounded(models["МНК"].coef_[0]),
 }
+data_report.update(compare(X, y, train, test, hot, models, metrics, slope, results))
 (results / "report.json").write_text(json.dumps(data_report,ensure_ascii=False,indent=2),encoding="utf-8")
 typst.compile(str(ROOT / "report.typ"), output=str(ROOT / "report.pdf"), root=str(ROOT))

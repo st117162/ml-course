@@ -6,6 +6,8 @@
 
 У квадратичной модели Lasso средняя абсолютная ошибка составила 3,38 МВт на обычном тесте и 4,17 МВт при температуре от 29,25 °C.
 
+[Взвешенное обучение (CSV)](results/weights.csv) снижает MAE Lasso в жару до 3,95 МВт. Схемы весов и внутренняя проверка реализованы в [weighting.py](weighting.py).
+
 ## Данные
 
 [Combined Cycle Power Plant, UCI](https://doi.org/10.24432/C5002N) · Pınar Tüfekci и Heysem Kaya. [Лицензия CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
