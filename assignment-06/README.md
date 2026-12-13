@@ -1,9 +1,9 @@
 # Задание 6. Вычисление выражений по модулю 11
 
-[Вариант 6](https://ckpeiika.github.io/pages/ml-assignments.html#problem6-variant-6) · [Отчёт](report.pdf) · [Результаты, с. 6](report.pdf#page=6) · [Веса](model.safetensors)
+[Вариант 6](https://ckpeiika.github.io/pages/ml-assignments.html#problem6-variant-6) · [Отчёт](report.pdf) · [Результаты](comparison.json) · [Новые веса](autonomous.safetensors) · [Гибрид](model.safetensors)
 
-Трансформер со случайной инициализацией учится генерировать остаток каждого действия.
-Порядок подстановок задаёт синтаксический разбор полных скобок.
+Самостоятельный трансформер читает строку и генерирует все действия и ответ.
+В контрольном варианте программа выбирает операнды, сеть предсказывает остаток.
 Принимаются числа 0–10, знаки `+ - * /` и ненулевые по модулю 11 делители.
 
 ## Данные
@@ -23,15 +23,25 @@ python -m venv .venv
 Set-Location assignment-06
 ..\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ..\.venv\Scripts\python.exe model.py
-..\.venv\Scripts\python.exe model.py "((10+8)/(6-3))"
+..\.venv\Scripts\python.exe autonomous.py "((10+8)/(6-3))"
 ```
 
-Первая команда с `model.py` воспроизводит [примеры](examples.txt), вторая принимает собственный запрос.
-Для обучения с нуля и перезаписи весов и PDF выполните `..\.venv\Scripts\python.exe run.py`.
+Оба декодера без аргументов читают [примеры](examples.txt). Используйте полные скобки,
+явное умножение и до десяти операций. Последнее число после знака равенства — прогноз.
+Для обучения обеих сетей и сборки PDF выполните `..\.venv\Scripts\python.exe run.py`.
+Ключ `--render` использует сохранённые результаты предыдущего запуска.
+Пробный запуск новой сети — `python learn.py --pilot` в активном окружении.
+После прерывания второго обучения выполните по очереди `python learn.py --resume`,
+`python compare.py` и `python run.py --render` на том же компьютере.
+
+[Первый опыт](initial.json) соответствует остановке после 110 эпох (выбрана эпоха 105).
+Для его повторения укажите `--initial` при запуске `learn.py`, затем выполните `compare.py`.
 
 ## Файлы
 
-- [model.py](model.py) задаёт декодер, грамматику и генерацию.
-- [experiment.py](experiment.py) формирует выборки, обучает и сравнивает модели.
-- [run.py](run.py) строит график и собирает [шаблон](report.typ) через [общий модуль](../reporting.py).
-- `build/training.json` хранит результаты запуска. Ключ `--render` у `run.py` повторяет только вёрстку.
+- [tasks.py](tasks.py) генерирует данные и проверяет эталоны.
+- [model.py](model.py) и [experiment.py](experiment.py) реализуют и обучают гибрид.
+- [autonomous.py](autonomous.py) содержит самостоятельный декодер, [learn.py](learn.py) — обучение.
+- [compare.py](compare.py) оценивает готовые цепочки. В `stats` идут число задач, верных ответов,
+  полных совпадений, верных шагов и эталонных шагов. Префиксы n и d означают длину и глубину.
+- [run.py](run.py) строит графики и собирает [отчёт](report.typ) через [общий модуль](../reporting.py).
