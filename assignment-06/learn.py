@@ -8,7 +8,8 @@ from torch.nn.functional import cross_entropy
 from torch.nn.utils.rnn import pad_sequence
 from safetensors.torch import save_model
 
-from autonomous import Transformer, complete, tokenize, index, corpus, end, pad
+from autonomous import Transformer, complete, tokenize, index, end, pad
+from vocabulary import corpus
 from tasks import build, groups, targets, display, canonical
 
 
@@ -21,7 +22,7 @@ def example(expr):
     return torch.tensor(prompt + solution(expr)), len(prompt)
 
 
-def update(batch):
+def update(batch, net, optimizer):
     seq = pad_sequence([row for row, _ in batch], batch_first=True, padding_value=pad)
     y = seq[:, 1:].clone()
     y[torch.arange(y.size(1))[None, :] < torch.tensor([n-1 for _, n in batch])[:, None]] = pad
@@ -34,7 +35,7 @@ def update(batch):
     return loss.item()
 
 
-def assess(items):
+def assess(net, items):
     predictions = []
     for i in range(0, len(items), 100):
         predictions.extend(complete(net, list(map(display, items[i:i+100]))))
@@ -59,7 +60,7 @@ def train():
         epoch += 1
         net.train()
         if epoch <= 20:
-            loss = update([(text, 1)])
+            loss = update([(text, 1)], net, optimizer)
         else:
             rows = simple.copy()
             if epoch > 60:
@@ -67,18 +68,18 @@ def train():
             if epoch in (21, 61, 91, 111):
                 optimizer.param_groups[0]["lr"] = {21:.004, 61:.002, 91:.0008, 111:.00015}[epoch]
             order = torch.randperm(len(rows)).tolist()
-            losses = [update([rows[j] for j in order[i:i+96]]) for i in range(0,len(rows),96)]
+            losses = [update([rows[j] for j in order[i:i+96]], net, optimizer) for i in range(0,len(rows),96)]
             loss = sum(losses) / len(losses)
         log.append([epoch, loss])
         if epoch % 5 == 0:
             if epoch >= 60:
-                exact = len(groups["valid"]) - len(assess(groups["valid"]))
+                exact = len(groups["valid"]) - len(assess(net, groups["valid"]))
                 log[-1].append(exact)
                 if exact > best:
                     best = exact
                     save_model(net, "autonomous.safetensors")
             if epoch == 90:
-                hard = assess(groups["train"][:512])
+                hard = assess(net, groups["train"][:512])
             seconds = elapsed + perf_counter() - start
             print(log[-1], round(seconds, 1), flush=True)
             torch.save(dict(net=net.state_dict(), optimizer=optimizer.state_dict(),
@@ -102,7 +103,7 @@ if __name__ == "__main__":
         assert len(set.union(*keys)) == sum(map(len, keys))
         batch = list(map(example, groups["train"][:64]))
         start = perf_counter()
-        losses = [update(batch) for _ in range(20)]
+        losses = [update(batch, net, optimizer) for _ in range(20)]
         print(losses[0], losses[-1], perf_counter()-start, psutil.Process().memory_info().rss)
         assert losses[0] > losses[-1]
         a = batch[0][0][None, :]

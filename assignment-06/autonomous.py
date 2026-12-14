@@ -7,8 +7,9 @@ import torch
 from torch import nn
 from safetensors.torch import load_model
 
-from model import corpus, tokens
+from vocabulary import tokens
 
+weights = Path("standalone/model.safetensors")
 alphabet = tokens + ["?", ";", "<end>", "<pad>"]
 index = {symbol: i for i, symbol in enumerate(alphabet)}
 end = index["<end>"]
@@ -44,6 +45,8 @@ class Transformer(nn.Module):
 def complete(net, texts):
     net.eval()
     prompts = [tokenize(text) + [index["?"]] for text in texts]
+    if not prompts or max(map(len, prompts)) > 58:
+        raise ValueError("Ожидаются непустой пакет и не более 57 токенов на выражение")
     lengths = torch.tensor(list(map(len, prompts)))
     seq = torch.full((len(texts),128), pad)
     for row, prompt in enumerate(prompts):
@@ -69,7 +72,7 @@ def decode(ids):
 if __name__ == "__main__":
     torch.set_num_threads(2)
     model = Transformer()
-    load_model(model, "autonomous.safetensors")
+    load_model(model, str(weights))
     inputs = sys.argv[1:] or Path("examples.txt").read_text(encoding="utf8").splitlines()
     for question, result in zip(inputs, complete(model, inputs)):
-        print(question, "->", decode(result))
+        print(question, "->", decode(result), "" if result[-1] == end else "[нет конца]")

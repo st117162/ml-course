@@ -7,17 +7,15 @@ from time import perf_counter
 import torch
 from torch.nn.functional import cross_entropy
 from safetensors.torch import save_model
-from model import Decoder, context, corpus, display, generate, infer, parse, vocab
+from model import Decoder, context, display, generate, infer, parse
+from vocabulary import corpus, vocab
+
+from tasks import actions, groups, targets, examples, steps, original_state
 
 seed = 162
-random.seed(seed)
+random.setstate(original_state)
 torch.manual_seed(seed)
 torch.set_num_threads(2)
-build = Path("build")
-build.mkdir(exist_ok=True)
-
-
-from tasks import actions, groups, targets, examples, steps
 
 net=Decoder()
 optimizer=torch.optim.AdamW(net.parameters(),lr=.003)
@@ -115,4 +113,4 @@ for text in examples:
     pred=generate(expr,lambda a,op,b:infer(net,[context(a,op,b)])[0],trace)
     data["examples"].append([text,str(pred),str(steps(expr)[-1][-1])])
 print(data["rows"],data.get("failure"),data["examples"],flush=True)
-(build/"training.json").write_text(json.dumps(data),encoding="utf8")
+Path("hybrid.json").write_text(json.dumps(data,ensure_ascii=False)+"\n",encoding="utf8")
